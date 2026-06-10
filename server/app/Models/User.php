@@ -2,46 +2,42 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
-use Database\Factories\UserFactory;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Laravel\Sanctum\HasApiTokens;
+use PHPOpenSourceSaver\JWTAuth\Contracts\JWTSubject;
 
-class User extends Authenticatable
+class User extends Authenticatable implements JWTSubject
 {
-    /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable, HasApiTokens;
+    use Notifiable;
 
-    /**
-     * The attributes that are mass assignable.
-     *
-     * @var list<string>
-     */
-    protected $fillable = [
-        'username',
-        'password',
-    ];
+    // $fillable = columns that are safe to mass-assign (e.g. User::create([...]))
+    // Without this, Laravel blocks mass assignment as a security measure
+    protected $fillable = ['username', 'password'];
 
-    /**
-     * The attributes that should be hidden for serialization.
-     *
-     * @var list<string>
-     */
-    protected $hidden = [
-        'password',
-    ];
+    // $hidden = columns NEVER included in JSON responses (protects sensitive data)
+    protected $hidden = ['password', 'remember_token'];
 
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
+    // Casts automatically transform data when reading/writing
+    // 'hashed' means: whenever you set $user->password = 'abc', Laravel
+    // automatically bcrypt-hashes it — you never store plain text passwords
     protected function casts(): array
     {
         return [
             'password' => 'hashed',
         ];
+    }
+
+    // REQUIRED by JWTSubject — returns the unique identifier for the JWT payload
+    // This becomes the "sub" (subject) claim in the token: { sub: 1, iat: ..., exp: ... }
+    public function getJWTIdentifier()
+    {
+        return $this->getKey(); // returns the user's primary key (id)
+    }
+
+    // REQUIRED by JWTSubject — lets you add extra data to the JWT payload
+    // Return an empty array if you don't need custom claims
+    public function getJWTCustomClaims(): array
+    {
+        return [];
     }
 }

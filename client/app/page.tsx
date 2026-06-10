@@ -5,12 +5,15 @@ import OpeningHours from "@/components/section2/OpeningHours";
 import About from "@/components/section3/About";
 import Reviews from "@/components/section4/Reviews";
 import Footer from "@/components/section5/Footer";
-import { RefObject, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { web_data, reviews } from "@/utils/data.helper";
 import LoginModal from "@/components/LogInModal";
 import RegisterModal from "@/components/RegisterModal";
+import { scrollToSection } from "@/utils/page.helper";
+import { getMe } from "@/services/auth";
 
 export default function Home() {
+  const [isAuthorize, setIsAuthorized] = useState<boolean>(false);
   const homeRef = useRef<HTMLElement | null>(null);
   const hoursRef = useRef<HTMLElement | null>(null);
   const locationRef = useRef<HTMLElement | null>(null);
@@ -35,13 +38,22 @@ export default function Home() {
     setPin("");
   };
 
-  const scrollToSection = (section: RefObject<HTMLElement | null>) => {
-    section.current?.scrollIntoView({ behavior: "smooth" });
+  const checkUser = async () => {
+    const data = await getMe();
+    if (data.success) {
+      setIsAuthorized(true);
+      console.log("Authorized");
+
+      console.log(data);
+    } else {
+      console.log("Not authorized");
+    }
   };
 
   useEffect(() => {
-    console.log("Pin: ", pin);
-  }, [pin]);
+    checkUser();
+  }, []);
+
   return (
     <>
       <div className="relative h-dvh snap-y overflow-y-auto">
@@ -51,7 +63,11 @@ export default function Home() {
           setPin={setPin}
           verifyPin={verifyPin}
         />
-        <LoginModal open={showLogin} handleClose={() => setShowLogin(false)} />
+        <LoginModal
+          open={showLogin}
+          handleClose={() => setShowLogin(false)}
+          checkUser={checkUser}
+        />
         <RegisterModal
           open={showRegister}
           handleClose={() => setShowRegister(false)}
